@@ -9,7 +9,7 @@
 
 import numpy as np
 import sympy as sp
-import casadi as cas
+
 
 ns = 2    # number of states
 ni = 1    # number of inputs
@@ -28,8 +28,8 @@ f0, f1, f2 = 0.5, 0.1, 0.1
 
 # definition of the symbolic values
 pp, th1, th2, dpp, dth1, dth2, FF, tau = sp.symbols('p th1 th2 dpp dth1 dth2 FF tau')
-#xx = sp.Matrix([pp, th1, th2, dpp, dth1, dth2])
-#uu = sp.Matrix([FF, tau])
+xx = sp.Matrix([pp, th1, th2, dpp, dth1, dth2])
+uu = sp.Matrix([FF, tau])
 
 # definition of the continuous-time dynamics
 aa = m1*lc1 + m2*l1
@@ -56,11 +56,15 @@ Gamma = sp.Matrix([FF, tau, 0])
 # M.LUsolve(b) solves the equation Mx=b for x
 ddq = MM.LUsolve(Gamma - CC*dq - Fv*dq + KK)
 
-ff = sp.Matrix.vstack(dq, ddq) # dynamics equation of our system
+ff = sp.Matrix.vstack(dq, ddq) # dynamics equation of our system (symbolic equation)
 
 
 
 k1 = ff
+k2 = ff.subs(dict(zip(xx, xx + dt/2*k1)), simultaneous=True) #instead of using xx, use xx+dt/2*k1: zip associates the corresponding elements of the two vector and dict creates a dictionar with those pairs, subs substitutes the key with the value simultaneously
+k3 = ff.subs(dict(zip(xx, xx + dt/2*k2)), simultaneous=True)
+k4 = ff.subs(dict(zip(xx, xx + dt*k3)),   simultaneous=True)
+xxp = xx + dt/6*(k1 + 2*k2 + 2*k3 + k4)
 
 # mm = 0.4
 # ll = 0.2
