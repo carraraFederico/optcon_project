@@ -1,0 +1,131 @@
+#
+# OPTCON-RL 2026/2027
+# Dynamics of the system: pendulum
+# Discrete-time nonlinear dynamics (Forward Euler) and its gradients
+#
+# This is the only file that defines the system. To work on another system,
+# change the dimensions, the parameters and the function dynamics.
+#
+
+import numpy as np
+import sympy as sp
+import casadi as cas
+
+ns = 2    # number of states
+ni = 1    # number of inputs
+
+dt = 1e-2 # discretization stepsize - Forward Euler
+
+# Dynamics parameters (set 2 parameters)
+
+Mc = 2
+m1, m2 = 1, 0.5 
+l1, l2 = 0.8, 0.6
+lc1, lc2 = 0.4, 0.3
+I1, I2 = 0.05, 0.015
+kk = 2
+f0, f1, f2 = 0.5, 0.1, 0.1
+
+# definition of the symbolic values
+pp, th1, th2, dpp, dth1, dth2, FF, tau = sp.symbols('p th1 th2 dpp dth1 dth2 FF tau')
+#xx = sp.Matrix([pp, th1, th2, dpp, dth1, dth2])
+#uu = sp.Matrix([FF, tau])
+
+# definition of the continuous-time dynamics
+aa = m1*lc1 + m2*l1
+bb = m2*lc2
+c1 = np.cos(th1)
+s1 = np.sin(th1)
+c12 = np.cos(th1 + th2)
+s12 = np.sin(th1 + th2)
+
+M22 = I1 + I2 + (lc1**2)*m1 + m2*(l1**2 + 2*l1*lc2*np.cos(th2) + lc2**2)
+M23 = I2 + lc2*m2*(l1*np.cos(th2) + lc2)
+MM = sp.Matrix([[(Mc + m1 + m2), (aa*c1 + bb*c12), bb*c12], 
+              [(aa*c1 + bb*c12), M22, M23], 
+              [(bb*c12), M23, (I2 + (lc2**2)*m2)]])
+CC = sp.Matrix([[0, (-aa*dth1*s1 - bb*(dth1 + dth2)*s12), (-bb*(dth1 + dth2)*s12)], 
+              [0, (-l1*lc2*m2*dth2*np.sin(th2)), (-l1*lc2*m2*(dth1 + dth2)*np.sin(th2))], 
+              [0, (l1*lc2*m2*dth1*np.sin(th2)), 0]])
+KK = sp.Matrix([[0], [0], [kk*th2]])
+Fv = sp.Matrix([[f0, 0, 0], [0, f1, 0], [0, 0, f2]])
+
+dq = sp.Matrix([dpp, dth1, dth2])
+Gamma = sp.Matrix([FF, tau, 0])
+
+# M.LUsolve(b) solves the equation Mx=b for x
+ddq = MM.LUsolve(Gamma - CC*dq - Fv*dq + KK)
+
+ff = sp.Matrix.vstack(dq, ddq) # dynamics equation of our system
+
+
+
+k1 = ff
+
+# mm = 0.4
+# ll = 0.2
+# bb = 1
+
+
+def dynamics(xx, uu, jac=True):
+  """
+    Discrete-time nonlinear dynamics of a pendulum
+
+      x_{t+1} = f(x_t, u_t),   x = [theta, theta_dot],   u = torque
+
+    Args
+      - xx \\in \\R^ns state at time t
+      - uu \\in \\R^ni input at time t
+      - jac: if False, the gradients are not computed
+
+    Return
+      - next state xx_{t+1}                        shape (ns,)
+      - gradient of f wrt x, at xx,uu   (dfx)      shape (ns, ns)
+      - gradient of f wrt u, at xx,uu   (dfu)      shape (ni, ns)
+        (dfx and dfu are None if jac is False)
+
+    Note: dfx and dfu are gradients, i.e., the linearization is
+      A = dfx.T,   B = dfu.T
+
+    Example
+      xxp, dfx, dfu = dyn.dynamics(xx[:,tt], uu[:,tt])
+      At, Bt = dfx.T, dfu.T
+      xxp = dyn.dynamics(xx[:,tt], uu[:,tt], jac=False)[0]
+  """
+  #########################################################
+  # CODE
+  #########################################################
+  
+  
+
+  #########################################################
+
+  xx = np.asarray(xx, dtype=float)
+  uu = np.asarray(uu, dtype=float)
+
+  xxp = np.zeros((ns,)) # x_{t+1} = (x_{1, t+1}, ..., x_{ns, t+1})^T
+
+  xxp[0] = xx[0] + dt * xx[1] # x_{1, t+1} = ...
+  xxp[1] = xx[1] + dt * (- (gg / ll) * np.sin(xx[0]) - (bb / (mm * ll)) * xx[1] + (1 / (mm * (ll ** 2))) * uu[0]) # x_{2, t+1} = ...
+
+  if not jac:
+    return xxp, None, None
+
+  # Gradient
+
+  dfx = np.zeros((ns, ns))
+  dfu = np.zeros((ni, ns))
+
+  #df1
+  dfx[0,0] = 1
+  dfx[1,0] = dt
+
+  dfu[0,0] = 0
+
+  #df2
+  dfx[0,1] = - dt * gg / ll * np.cos(xx[0])
+  dfx[1,1] = 1 + dt * (- bb / (mm * ll))
+
+  dfu[0,1] = dt / (mm * (ll ** 2))
+
+  return xxp, dfx, dfu
