@@ -75,6 +75,7 @@ def ltv_LQR(AA, BB, QQ, RR, SS, QQT, qq, rr, qqT, cc, x0):
     pptp = pp[:,tt+1] + PPtp @ ct
 
     # TODO 1: compute KK[:,:,tt], sigma[:,tt], PP[:,:,tt], pp[:,tt]: backward step of the augmented Riccati equation at time tt
+    
     raise NotImplementedError("TODO 1: compute KK[:,:,tt], sigma[:,tt], PP[:,:,tt], pp[:,tt]: backward step of the augmented Riccati equation at time tt")
 
   # Forward simulation of the optimal closed-loop system
